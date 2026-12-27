@@ -1,0 +1,5 @@
+dist/
+obj/
+vendor/
+graphify-out/
+__pycache__/
