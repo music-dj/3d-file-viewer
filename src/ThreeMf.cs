@@ -51,14 +51,29 @@ class ThreeMf
 
     static string Normal(string p) { return p.Replace('\\', '/').TrimStart('/'); }
 
-    static string Root(ZipArchive zip)
+    static string Root(ZipArchive zip) { return Target(zip, "/3dmodel") ?? "3D/3dmodel.model"; }
+
+    // The preview picture the package declares, or null.
+    public static byte[] Picture(string path)
+    {
+        using (var file = File.Open(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite))
+        using (var zip = new ZipArchive(file, ZipArchiveMode.Read))
+        {
+            string name = Target(zip, "/thumbnail");
+            var picture = name == null ? null : zip.GetEntry(name);
+            if (picture == null) return null;
+            using (var s = picture.Open()) using (var m = new MemoryStream()) { s.CopyTo(m); return m.ToArray(); }
+        }
+    }
+
+    static string Target(ZipArchive zip, string type)
     {
         var rels = zip.GetEntry("_rels/.rels");
         if (rels != null)
             using (var s = rels.Open()) using (var x = XmlReader.Create(s))
                 while (x.Read())
-                    if (x.LocalName == "Relationship" && (x.GetAttribute("Type") ?? "").EndsWith("/3dmodel")) return Normal(x.GetAttribute("Target") ?? "");
-        return "3D/3dmodel.model";
+                    if (x.LocalName == "Relationship" && (x.GetAttribute("Type") ?? "").EndsWith(type)) return Normal(x.GetAttribute("Target") ?? "");
+        return null;
     }
 
     static double D(string s) { return s == null ? 0 : double.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture); }

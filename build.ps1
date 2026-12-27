@@ -67,8 +67,10 @@ using System.Reflection;
 "@
 $common = '-nologo', '-optimize+', '-platform:x64', '-target:winexe', "-win32icon:$root\assets\app.ico", "-win32manifest:$root\src\app.manifest"
 
-& $csc $common "-out:$app\3DFileViewer.exe" '-r:Microsoft.CSharp.dll' '-r:System.IO.Compression.dll' '-r:System.IO.Compression.FileSystem.dll' $info (Get-ChildItem "$root\src\*.cs").FullName
+& $csc $common "-out:$app\3DFileViewer.exe" '-r:Microsoft.CSharp.dll' '-r:System.IO.Compression.dll' '-r:System.IO.Compression.FileSystem.dll' '-r:System.Web.Extensions.dll' $info (Get-ChildItem "$root\src\*.cs").FullName
 if ($LASTEXITCODE) { throw 'The viewer did not compile.' }
+& $csc -nologo -optimize+ -platform:x64 -target:library "-out:$app\3DFileViewer.Thumbnails.dll" $info "$root\thumbs\Thumbnails.cs"
+if ($LASTEXITCODE) { throw 'The thumbnail library did not compile.' }
 if ($Quick) { Write-Output "Compiled $version (no installer)"; return }
 
 Get-ChildItem $dist -File | Where-Object { $_.Name -match '^3DFileViewer-(Setup-)?\d+\.\d+\.\d+(-portable\.zip|\.exe)$' } | Remove-Item -Force -Confirm:$false

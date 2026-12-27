@@ -231,6 +231,22 @@ class Renderer
         return different > 200;
     }
 
+    // One transparent picture for File Explorer. Drawn at twice the size, then reduced for smooth edges.
+    public static bool Thumb(string path, string png, int size)
+    {
+        var r = new Renderer();
+        r.Create(true);
+        r.Set("ui.axis", "false");
+        F3D.f3d_window_set_size(r.window, size * 2, size * 2);
+        if (r.Load(path).Error != null) return false;
+        r.Draw();
+        IntPtr image = F3D.f3d_window_render_to_image(r.window, 1);
+        F3D.f3d_image_save(image, F3D.Utf8(png), 0);
+        F3D.f3d_image_destroy(image);
+        using (var s = new MemoryStream(File.ReadAllBytes(png))) using (var picture = System.Drawing.Image.FromStream(s)) Thumbnail.Save(picture, png, size);
+        return true;
+    }
+
     // Offscreen self-test used by tests/run-tests.ps1: opens each file, saves a picture, reports the result.
     public static int Check(string outDir, string[] files)
     {

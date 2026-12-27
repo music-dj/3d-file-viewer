@@ -1,8 +1,8 @@
 # 3D File Viewer
 
-A small, fast Windows viewer for 3D printing and engineering files. No side panel, no admin rights, works offline.
+A small, fast Windows viewer for 3D printing and engineering files. Thumbnails in File Explorer, no side panel, no admin rights, works offline.
 
-عارض ويندوز صغير وسريع لملفات الطباعة ثلاثية الأبعاد والهندسة. بدون لوحة جانبية، وبدون صلاحيات أدمن، ويعمل بدون إنترنت.
+عارض ويندوز صغير وسريع لملفات الطباعة ثلاثية الأبعاد والهندسة. صور مصغّرة داخل مستكشف الملفات، بدون لوحة جانبية، وبدون صلاحيات أدمن، ويعمل بدون إنترنت.
 
 **[Download / تنزيل](https://github.com/music-dj/3d-file-viewer/releases/latest)** | [العربية](#العربية) | [English](#english)
 
@@ -27,6 +27,19 @@ A small, fast Windows viewer for 3D printing and engineering files. No side pane
 البرنامج غير موقّع رقمياً، لذلك قد يعرض ويندوز تحذير SmartScreen عند أول تشغيل. تأكد أنك نزّلته من هذه الصفحة، ثم اختر **More info** وبعدها **Run anyway**.
 
 لإزالة البرنامج: الإعدادات، ثم التطبيقات، ثم 3D File Viewer.
+
+### الصور المصغّرة
+
+بعد التثبيت يعرض مستكشف الملفات صورة لكل ملف 3D بدل الأيقونة، بألوان الملف نفسه. اختر عرض **Large icons** أو أكبر.
+
+- ملف 3MF المحفوظ من Bambu Studio أو OrcaSlicer تظهر له الصورة المخزونة داخله، وفيها ألوان التلوين. إذا لم توجد صورة يُرسم المجسم بألوانه.
+- الملفات الأكبر من 200 ميغابايت، أو التي يحتاج رسمها أكثر من 20 ثانية، تبقى بأيقونتها.
+- الألوان والصور المحفوظة في ملفات منفصلة (مثل `.mtl` مع OBJ) لا تظهر في الصورة المصغّرة، وملف GLTF الذي بياناته في ملف `.bin` منفصل يبقى بأيقونته.
+- لإيقافها: **More** ثم **Remove from "Open with" and thumbnails**. ويرجع لكل صيغة البرنامج الذي كان يرسمها قبلنا.
+
+### التحديثات
+
+عند كل تشغيل يسأل البرنامج GitHub مرة واحدة عن آخر إصدار، ولا يرسل أي معلومات عنك أو عن ملفاتك. إذا وُجد إصدار أحدث يظهر زر أزرق **Update to** في الشريط: اضغطه فينزّل المثبّت ويتأكد من بصمته SHA-256 ويحدّث ثم يفتح البرنامج من جديد. في نسخة `portable` يفتح الزر صفحة التنزيل.
 
 ### التحكم
 
@@ -78,6 +91,19 @@ The program is not code-signed, so Windows may show a SmartScreen warning the fi
 
 To remove it: Settings, Apps, 3D File Viewer.
 
+### Thumbnails
+
+After installing, File Explorer shows a picture of each 3D file instead of an icon, in the file's own colours. Use **Large icons** or bigger.
+
+- A 3MF saved by Bambu Studio or OrcaSlicer shows the picture stored inside it, painted colours included. Without one, the model is drawn in its colours.
+- Files over 200 MB, or that take more than 20 seconds to draw, keep their icon.
+- Colours and textures kept in separate files (such as `.mtl` for OBJ) are not in the thumbnail, and a GLTF whose data is in a separate `.bin` keeps its icon.
+- To turn them off: **More**, then **Remove from "Open with" and thumbnails**. Each file type goes back to the program that drew it before.
+
+### Updates
+
+Each time it starts, the viewer asks GitHub once for the latest version. It sends nothing about you or your files. When there is a newer one, a blue **Update to** button appears in the bar: it downloads the installer, checks its SHA-256, updates and opens the viewer again. In a `portable` copy the button opens the download page.
+
 ### Controls
 
 | Action | Input |
@@ -115,6 +141,7 @@ No SDK is needed: the C# compiler is part of Windows. The first build downloads 
     .\build.ps1 -Bump minor              1.0.1 to 1.1.0
     .\build.ps1 -Quick                   compiles only, for testing
     .\tests\run-tests.ps1                checks a sample of each main format (needs Python)
+    .\tests\thumbnails.ps1              checks thumbnails, registration and the update check (needs Python)
 
 The version lives only in `VERSION`.
 
@@ -124,7 +151,9 @@ The version lives only in `VERSION`.
 - `src\OrbitCamera.cs` rotate, pan, zoom
 - `src\MainForm.cs` window and shortcuts
 - `src\GCode.cs`, `ThreeMf.cs`, `Dxf.cs`, `Amf.cs` our own readers; everything else is read by F3D
-- `src\Shell.cs` "Open with", Start menu, uninstall
+- `src\Shell.cs` "Open with", thumbnail registration, Start menu, uninstall
+- `src\Update.cs` update check and download
+- `thumbs\Thumbnails.cs` the library File Explorer loads; it runs `3DFileViewer.exe --thumb`
 - `setup\Setup.cs` installer
 
 ### License and credits

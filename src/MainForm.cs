@@ -6,6 +6,7 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.Linq;
 using System.Runtime.InteropServices;
+using System.Threading.Tasks;
 using System.Windows.Forms;
 using Microsoft.Win32;
 
@@ -119,7 +120,7 @@ class MainForm : Form
     readonly ToolStrip bar = new ToolStrip { Dock = DockStyle.Top, GripStyle = ToolStripGripStyle.Hidden, AutoSize = false, Renderer = new BarRenderer(), CanOverflow = true, TabStop = true };
     readonly List<ToolStripItem> needModel = new List<ToolStripItem>();
     readonly Timer slowLoad = new Timer { Interval = 350 }, settled = new Timer { Interval = 150 };
-    ToolStripButton edges, grid;
+    ToolStripButton edges, grid, update;
     ToolStripLabel status;
     string current;
     bool loading, hasModel, fullScreen, changingMode;
@@ -154,7 +155,7 @@ class MainForm : Form
 
         ShowStart();
         if (file != null) { sheet.Visible = false; Open(file); }
-        Shown += delegate { renderer.Start(surface.Handle, surface.Width, surface.Height); surface.Focus(); };
+        Shown += delegate { renderer.Start(surface.Handle, surface.Width, surface.Height); surface.Focus(); CheckForUpdate(); };
     }
 
     void BuildBar()
@@ -180,10 +181,12 @@ class MainForm : Form
         AddMenu(more, "Swap up axis (Y and Z)", "U", renderer.FlipUp, true);
         AddMenu(more, "Full screen", "F11", ToggleFullScreen, false);
         more.DropDownItems.Add(new ToolStripSeparator());
-        AddMenu(more, "Add to \"Open with\"", "", () => { Shell.Register(); Say("Added. Right-click a 3D file and choose Open with > " + App.Name + "."); }, false);
-        AddMenu(more, "Remove from \"Open with\"", "", () => { Shell.Unregister(); Say("Removed from \"Open with\"."); }, false);
+        AddMenu(more, "Add to \"Open with\" and thumbnails", "", () => { Shell.Register(); Say("Added. File Explorer now shows thumbnails for 3D files, and Open with > " + App.Name + " opens them."); }, false);
+        AddMenu(more, "Remove from \"Open with\" and thumbnails", "", () => { Shell.Unregister(); Say("Removed from \"Open with\" and thumbnails."); }, false);
         AddMenu(more, "Controls and version", "F1", Help, false);
         bar.Items.Add(more);
+        update = new ToolStripButton { Alignment = ToolStripItemAlignment.Right, Checked = true, Visible = false, Padding = new Padding(8, 0, 8, 0), DisplayStyle = ToolStripItemDisplayStyle.Text, Overflow = ToolStripItemOverflow.Never };
+        bar.Items.Add(update);
         status = new ToolStripLabel("") { Alignment = ToolStripItemAlignment.Right, ForeColor = Theme.Quiet, Overflow = ToolStripItemOverflow.Never, Padding = new Padding(0, 0, 8, 0) };
         bar.Items.Add(status);
     }
@@ -217,6 +220,37 @@ class MainForm : Form
             "Views\t0 angled, 1 front, 3 right, 7 top (Ctrl for the opposite side)\n" +
             "Files\tLeft and Right arrows step through the folder\n\n" +
             "3D engine: F3D 4.0.1 (BSD-3-Clause), f3d.app");
+    }
+
+    // Once per start, in the background. Offline or blocked: say nothing, the viewer works without it.
+    async void CheckForUpdate()
+    {
+        Release r;
+        try { r = await Task.Run(() => Updater.Newer(App.Version)); }
+        catch (Exception) { return; }
+        if (r == null) return;
+        update.Text = "Update to " + r.Version;
+        update.ToolTipText = "A new version is available. You have " + App.Version + ".";
+        update.Click += delegate { Install(r); };
+        update.Visible = true;
+    }
+
+    async void Install(Release r)
+    {
+        if (!Shell.IsInstalled) { Process.Start(Updater.Page); return; }   // a portable copy is replaced by hand
+        if (MessageBox.Show(this, "Install version " + r.Version + " now?\n\nYou have " + App.Version + ". The viewer closes, updates and opens again.", App.Name, MessageBoxButtons.OKCancel, MessageBoxIcon.Information) != DialogResult.OK) return;
+        update.Enabled = false;
+        try
+        {
+            string setup = await Updater.Download(r, p => update.Text = "Downloading " + p + "%");
+            Process.Start(new ProcessStartInfo(setup, "--update") { UseShellExecute = false });
+            Close();
+        }
+        catch (Exception x)
+        {
+            update.Enabled = true; update.Text = "Update to " + r.Version;
+            Say("The update didn't install. " + x.Message);
+        }
     }
 
     void Toggle(ToolStripButton b) { b.Checked = !b.Checked; renderer.Style(edges.Checked, grid.Checked); }

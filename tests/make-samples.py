@@ -1,5 +1,5 @@
 """Writes one small sample per format into the folder given as the first argument (standard library only)."""
-import json, math, os, struct, sys, zipfile
+import json, math, os, struct, sys, zipfile, zlib
 
 out = sys.argv[1]
 os.makedirs(out, exist_ok=True)
@@ -72,6 +72,19 @@ with zipfile.ZipFile(path("bambu-style.3mf"), "w", zipfile.ZIP_DEFLATED) as z:
     z.writestr("3D/_rels/3dmodel.model.rels", rels("/3D/Objects/object_1.model"))
     z.writestr("3D/Objects/object_1.model", '<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" %s %s><resources><object id="1" type="model">%s</object></resources><build/></model>'
                % (CORE, PROD, mesh))
+
+# 3MF with a red material, and one that carries a green preview picture the way slicers save it
+RED = '<basematerials id="5"><base name="red" displaycolor="#E02020"/></basematerials><object id="1" type="model" pid="5" pindex="0">%s</object>' % mesh
+chunk = lambda kind, data: struct.pack(">I", len(data)) + kind + data + struct.pack(">I", zlib.crc32(kind + data))
+green = (b"\x89PNG\r\n\x1a\n" + chunk(b"IHDR", struct.pack(">2I5B", 8, 8, 8, 2, 0, 0, 0)) + chunk(b"IDAT", zlib.compress((b"\0" + b"\x20\xc0\x20" * 8) * 8)) + chunk(b"IEND", b""))
+for name, picture in (("colored.3mf", None), ("picture.3mf", green)):
+    with zipfile.ZipFile(path(name), "w", zipfile.ZIP_DEFLATED) as z:
+        z.writestr("[Content_Types].xml", TYPES)
+        z.writestr("_rels/.rels", rels("/3D/3dmodel.model") if not picture else rels("/3D/3dmodel.model").replace("</Relationships>",
+            '<Relationship Target="/Metadata/plate_1.png" Id="rel1" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/thumbnail"/></Relationships>'))
+        z.writestr("3D/3dmodel.model", '<?xml version="1.0" encoding="UTF-8"?><model unit="millimeter" %s><resources>%s</resources><build><item objectid="1"/></build></model>' % (CORE, RED))
+        if picture:
+            z.writestr("Metadata/plate_1.png", picture)
 
 # glTF binary
 pos = b"".join(struct.pack("<3f", v[0], v[2], -v[1]) for v in V)
