@@ -56,6 +56,10 @@ A small, fast Windows viewer for 3D printing and engineering files. No side pane
 
 ويندوز 10 (إصدار 1903 أو أحدث) أو ويندوز 11، بنظام 64 بت، وكرت شاشة يدعم OpenGL. جُرّب على ويندوز 11.
 
+### الرخصة
+
+كود هذا المشروع برخصة [MIT](LICENSE): يمكنك استخدامه وتعديله ونشره مع إبقاء نص الرخصة. محرك F3D والمكتبات المرفقة معه لها رخصها الخاصة، وهي في مجلد `licenses` داخل كل تنزيل.
+
 </div>
 
 ---
@@ -123,6 +127,8 @@ The version lives only in `VERSION`.
 - `src\Shell.cs` "Open with", Start menu, uninstall
 - `setup\Setup.cs` installer
 
-### Credits
+### License and credits
+
+This project's own code is under the [MIT license](LICENSE).
 
 The 3D engine is [F3D](https://github.com/f3d-app/f3d) 4.0.1 (BSD-3-Clause), which builds on VTK, Open CASCADE and others. Their licenses ship in the `licenses` folder of every download.
